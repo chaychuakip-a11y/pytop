@@ -354,6 +354,7 @@ class State:
     prev_io:     dict           = field(default_factory=dict)
     cpu_pcts:    list[float]    = field(default_factory=list)
     meminfo:     object         = None
+    swapinfo:    object         = None
     loadavg:     tuple          = (0.0, 0.0, 0.0)
     boot_time:   float          = 0.0
     last_tick:   float          = 0.0
@@ -494,12 +495,15 @@ def draw_header(win, state: State) -> int:
 
     # Right side: Mem, Swap, tasks, load, time
     m = state.meminfo
+    sw = state.swapinfo
     if m is None:
         right_rows = 0
     else:
         cached = m.cached + m.buffers
-        draw_mem_row(win, 0, "  Mem ", m.used, m.total, cached,      half, w - half, C_MEM_BAR)
-        draw_mem_row(win, 1, " Swap ", m.swap_used, m.swap_total, 0, half, w - half, C_SWAP_BAR)
+        draw_mem_row(win, 0, "  Mem ", m.used, m.total, cached, half, w - half, C_MEM_BAR)
+        swap_used  = sw.used  if sw else 0
+        swap_total = sw.total if sw else 0
+        draw_mem_row(win, 1, " Swap ", swap_used, swap_total, 0, half, w - half, C_SWAP_BAR)
 
         # Task counts
         total_p  = len(state.procs)
@@ -1016,6 +1020,7 @@ def _refresh(state: State):
     state.procs, state.prev_io = collect_processes(state.prev_io)
     state.cpu_pcts  = psutil.cpu_percent(percpu=True)
     state.meminfo   = psutil.virtual_memory()
+    state.swapinfo  = psutil.swap_memory()
     state.loadavg   = psutil.getloadavg()
 
 
